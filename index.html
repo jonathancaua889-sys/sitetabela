@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Tabela Automática — Voltz Cup</title>
+  <meta name="description" content="Classificação ao vivo do campeonato Voltz Cup: pontos de cada time e de cada jogador, queda por queda." />
+  <meta name="theme-color" content="#070707" />
+  <link rel="icon" type="image/png" href="/assets/favicon.png" />
+  <link rel="apple-touch-icon" href="/assets/favicon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/assets/style.css" />
+</head>
+<body>
+
+  <div id="aviso-demo" class="anuncio oculto" role="status">
+    <p><b>Modo demonstração</b> — dados de exemplo. Defina <code>FIVEM_API</code> no Vercel para mostrar a tabela real.</p>
+  </div>
+
+  <div id="aviso-erro" class="anuncio anuncio--erro oculto" role="alert">
+    <p><b>Sem resposta do servidor</b> — <span id="aviso-erro-texto"></span></p>
+  </div>
+
+  <!-- topo fixo: logo, título e estado da conexão -->
+  <header class="topo">
+    <div class="container topo-interno">
+      <div class="marca">
+        <img class="marca-logo" src="/assets/logo-voltz.png" alt="Voltz" width="395" height="120" />
+        <span class="marca-barra" aria-hidden="true"></span>
+        <span class="marca-titulo">Tabela automática</span>
+      </div>
+
+      <nav class="atalhos" aria-label="Seções">
+        <a href="#ranking">Ranking</a>
+        <a href="#quedas">Quedas</a>
+        <a href="#duvidas">Dúvidas</a>
+      </nav>
+
+      <div class="estado">
+        <span id="selo" class="selo">
+          <span class="selo-ponto" aria-hidden="true"></span>
+          <span id="selo-texto">conectando</span>
+        </span>
+        <span id="atualizado" class="atualizado"></span>
+      </div>
+    </div>
+    <div class="barra-refresh"><span id="barra-refresh-preenche"></span></div>
+  </header>
+
+  <main>
+    <!-- ------------------------------------------------------- HERÓI -->
+    <section class="container heroi">
+      <p class="eyebrow">Voltz Cup <span>/</span> Campeonato</p>
+      <h1 class="display">
+        Classificação
+        <span class="destaque">ao vivo</span>
+      </h1>
+      <p class="heroi-texto">
+        Todos os times somando todas as quedas. Clique em um time para ver
+        quantos pontos cada jogador fez.
+      </p>
+
+      <dl class="resumo">
+        <div class="resumo-item">
+          <dt>Quedas jogadas</dt>
+          <dd id="resumo-quedas">—</dd>
+        </div>
+        <div class="resumo-item">
+          <dt>Kills no total</dt>
+          <dd id="resumo-kills">—</dd>
+        </div>
+        <div class="resumo-item">
+          <dt>Times pontuando</dt>
+          <dd id="resumo-times">—</dd>
+        </div>
+        <div class="resumo-item oculto" id="resumo-status">
+          <dt>Agora</dt>
+          <dd><span class="status" id="resumo-status-texto">—</span></dd>
+        </div>
+      </dl>
+    </section>
+
+    <!-- ------------------------------------------- COMO FUNCIONA -->
+    <section class="container secao">
+      <div class="secao-topo">
+        <h2>Como a pontuação funciona</h2>
+      </div>
+
+      <ol class="formula">
+        <li class="formula-item">
+          <span class="formula-nome">Kills</span>
+          <span class="formula-valor">1 ponto</span>
+          <span class="formula-dica">por abate de cada jogador do time</span>
+        </li>
+        <li class="formula-sinal" aria-hidden="true">+</li>
+        <li class="formula-item">
+          <span class="formula-nome">Colocação</span>
+          <span class="formula-valor"><span id="bonus-1">+15</span> / <span id="bonus-2">+7</span></span>
+          <span class="formula-dica">para o 1º e o 2º lugar de cada queda</span>
+        </li>
+        <li class="formula-sinal" aria-hidden="true">+</li>
+        <li class="formula-item">
+          <span class="formula-nome">Ajuste</span>
+          <span class="formula-valor">± staff</span>
+          <span class="formula-dica">punição ou correção feita pela organização</span>
+        </li>
+        <li class="formula-sinal" aria-hidden="true">=</li>
+        <li class="formula-item formula-item--total">
+          <span class="formula-nome">Pontos</span>
+          <span class="formula-valor">total</span>
+          <span class="formula-dica">é o que define a posição no ranking</span>
+        </li>
+      </ol>
+    </section>
+
+    <!-- ------------------------------------------------------- PÓDIO -->
+    <section class="container secao" id="secao-podio">
+      <div class="secao-topo">
+        <h2>Pódio</h2>
+        <span class="secao-meta">top 3 do geral</span>
+      </div>
+      <div class="podio" id="podio"></div>
+    </section>
+
+    <!-- -------------------------------------------------------- MVPs -->
+    <section class="container secao">
+      <div class="secao-topo">
+        <h2>Destaques</h2>
+        <span class="secao-meta">quem mais matou</span>
+      </div>
+
+      <div class="mvps">
+        <article class="mvp">
+          <header class="mvp-topo">
+            <span class="mvp-rotulo">MVP da queda atual</span>
+          </header>
+          <div class="mvp-corpo">
+            <strong class="mvp-nome" id="mvp-atual-nome">—</strong>
+            <span class="mvp-time" id="mvp-atual-time">—</span>
+          </div>
+          <div class="mvp-kills"><b id="mvp-atual-kills">0</b><span>kills</span></div>
+        </article>
+
+        <article class="mvp">
+          <header class="mvp-topo">
+            <span class="mvp-rotulo">MVP do campeonato</span>
+          </header>
+          <div class="mvp-corpo">
+            <strong class="mvp-nome" id="mvp-geral-nome">—</strong>
+            <span class="mvp-time" id="mvp-geral-time">—</span>
+          </div>
+          <div class="mvp-kills"><b id="mvp-geral-kills">0</b><span>kills</span></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ----------------------------------------------------- RANKING -->
+    <section class="container secao" id="ranking">
+      <div class="secao-topo">
+        <h2>Ranking</h2>
+        <span class="secao-meta" id="contagem"></span>
+      </div>
+
+      <div class="painel">
+        <div class="painel-topo">
+          <div class="abas" role="tablist">
+            <button class="aba aba--ativa" role="tab" aria-selected="true" data-fonte="geral">Geral</button>
+            <button class="aba" role="tab" aria-selected="false" data-fonte="atual">Queda atual</button>
+          </div>
+          <input id="busca" class="busca" type="search" placeholder="Buscar time ou jogador" autocomplete="off" aria-label="Buscar time ou jogador" />
+        </div>
+        <p class="painel-dica" id="painel-dica"></p>
+
+        <div class="tabela-rolagem">
+          <table class="tabela" id="tabela">
+            <thead>
+              <tr>
+                <th class="col-pos">#</th>
+                <th>Time</th>
+                <th class="num">Kills</th>
+                <th class="num col-opcional col-bonus">Colocação</th>
+                <th class="num col-opcional col-bonus">Ajuste</th>
+                <th class="num">Pontos</th>
+                <th class="col-abrir"><span class="sr">Detalhes</span></th>
+              </tr>
+            </thead>
+            <tbody id="corpo-tabela"></tbody>
+          </table>
+        </div>
+
+        <p class="vazio oculto" id="vazio">Nenhum time encontrado.</p>
+      </div>
+    </section>
+
+    <!-- ------------------------------------------------------ QUEDAS -->
+    <section class="container secao" id="quedas">
+      <div class="secao-topo">
+        <h2>Quedas</h2>
+        <span class="secao-meta" id="quedas-contagem"></span>
+      </div>
+      <p class="secao-texto">
+        Cada queda salva pela staff, da mais nova para a mais antiga. Clique para ver os pontos de cada time nela.
+      </p>
+      <div class="quedas" id="lista-quedas"></div>
+      <p class="vazio vazio--solto oculto" id="quedas-vazio">Nenhuma queda salva ainda. As kills da queda em andamento já aparecem no ranking.</p>
+    </section>
+
+    <!-- ----------------------------------------------------- DÚVIDAS -->
+    <section class="container secao" id="duvidas">
+      <div class="secao-topo">
+        <h2>Dúvidas</h2>
+      </div>
+
+      <div class="duvidas">
+        <details class="duvida">
+          <summary>Quando os pontos aparecem aqui?</summary>
+          <p>As kills entram na hora, enquanto a queda está rolando (aba <b>Queda atual</b>). O bônus de colocação só entra quando a staff salva a queda no fim. A página se atualiza sozinha a cada 15 segundos.</p>
+        </details>
+
+        <details class="duvida">
+          <summary>Onde vejo os pontos de cada jogador?</summary>
+          <p>No ranking, clique no time: abre a lista dos jogadores com quantas kills (pontos) cada um fez para o time, e quanto o time fez em cada queda.</p>
+        </details>
+
+        <details class="duvida">
+          <summary>Por que meu time aparece com o nome de uma cor?</summary>
+          <p>O nome vem da tag do time no Discord. Enquanto o cargo do time não tiver a tag, aparece a cor do time no jogo. A cor continua na barrinha ao lado do nome.</p>
+        </details>
+
+        <details class="duvida">
+          <summary><span class="duvida-staff">Staff</span> Uma queda deu erro. Como desfazer?</summary>
+          <p>No jogo, digite <code>/tabela</code>, procure a queda em <b>Quedas salvas</b> e clique em <b>Cancelar</b>. Tudo o que ela somou (kills, colocação e ajustes) sai do ranking na hora.</p>
+          <p>Se só o 1º ou o 2º lugar ficou errado, não precisa cancelar: em <b>Corrigir queda</b>, escolha a queda, troque a colocação e clique em <b>Aplicar</b>. As kills continuam as mesmas.</p>
+        </details>
+
+        <details class="duvida">
+          <summary><span class="duvida-staff">Staff</span> Como dar ou tirar pontos de um time?</summary>
+          <p>No <code>/tabela</code>, em <b>Ajustar pontos</b>: escolha o time, digite a quantidade e clique em <b>−</b> para tirar ou <b>+</b> para dar. Para desfazer, clique no número do ajuste ao lado do time, no ranking do painel.</p>
+        </details>
+
+        <details class="duvida">
+          <summary><span class="duvida-staff">Staff</span> Como postar a tabela no Discord?</summary>
+          <p>No <code>/tabela</code>, clique em <b>Postar no Discord</b> (ou digite <code>enviartabela</code> no console do servidor). O bot manda a arte com todos os times e o MVP no canal da tabela.</p>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="rodape">
+    <div class="container rodape-interno">
+      <span>Atualiza sozinho a cada 15 segundos</span>
+      <span class="rodape-marca">VOLTZ CUP</span>
+    </div>
+  </footer>
+
+  <script src="/assets/app.js"></script>
+</body>
+</html>
