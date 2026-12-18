@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Campeonato Lategame — Artigo RJ</title>
+  <meta name="description" content="Tabela ao vivo do campeonato lategame do Artigo RJ: pontos por kill, colocação de cada rodada e times eliminados." />
+  <meta name="theme-color" content="#0a0a0a" />
+  <link rel="icon" type="image/png" href="/assets/logo-artigo.png" />
+  <link rel="apple-touch-icon" href="/assets/logo-artigo.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/assets/style.css" />
+</head>
+<body>
+
+  <div id="aviso-demo" class="anuncio oculto" role="status">
+    <p><b>Modo demonstração</b> — dados de exemplo. Defina <code>FIVEM_API</code> no Vercel para mostrar a tabela real.</p>
+  </div>
+
+  <div id="aviso-erro" class="anuncio anuncio--erro oculto" role="alert">
+    <p><b>Sem resposta do servidor</b> — <span id="aviso-erro-texto"></span></p>
+  </div>
+
+  <!-- topo fixo: logo, título e estado da conexão -->
+  <header class="topo">
+    <div class="container topo-interno">
+      <div class="marca">
+        <img class="marca-logo" src="/assets/logo-artigo.png" alt="Artigo RJ" height="120" />
+        <span class="marca-barra" aria-hidden="true"></span>
+        <span class="marca-titulo">Campeonato lategame</span>
+      </div>
+
+      <nav class="atalhos" aria-label="Seções">
+        <a href="#ranking">Tabela</a>
+        <a href="#chaveamento">Chaveamento</a>
+        <a href="#quedas">Rodadas</a>
+        <a href="#duvidas">Dúvidas</a>
+      </nav>
+
+      <div class="estado">
+        <span id="selo" class="selo">
+          <span class="selo-ponto" aria-hidden="true"></span>
+          <span id="selo-texto">conectando</span>
+        </span>
+        <span id="atualizado" class="atualizado"></span>
+      </div>
+    </div>
+    <div class="barra-refresh"><span id="barra-refresh-preenche"></span></div>
+  </header>
+
+  <main>
+    <!-- ------------------------------------------------------- HERÓI -->
+    <section class="container heroi">
+      <p class="eyebrow">Artigo RJ <span>/</span> Campeonato lategame</p>
+      <h1 class="display">
+        Classificação
+        <span class="destaque">ao vivo</span>
+      </h1>
+      <p class="heroi-texto">
+        Todos os times somando todas as rodadas. Clique em um time para ver
+        quantas kills cada jogador fez.
+      </p>
+
+      <dl class="resumo">
+        <div class="resumo-item">
+          <dt>Rodadas jogadas</dt>
+          <dd id="resumo-quedas">—</dd>
+        </div>
+        <div class="resumo-item">
+          <dt>Kills no total</dt>
+          <dd id="resumo-kills">—</dd>
+        </div>
+        <div class="resumo-item">
+          <dt>Times pontuando</dt>
+          <dd id="resumo-times">—</dd>
+        </div>
+        <div class="resumo-item oculto" id="resumo-status">
+          <dt>Agora</dt>
+          <dd><span class="status" id="resumo-status-texto">—</span></dd>
+        </div>
+      </dl>
+    </section>
+
+    <!-- ------------------------------------------- COMO FUNCIONA -->
+    <section class="container secao">
+      <div class="secao-topo">
+        <h2>Como a pontuação funciona</h2>
+      </div>
+
+      <ol class="formula">
+        <li class="formula-item">
+          <span class="formula-nome">Kills</span>
+          <span class="formula-valor" id="bonus-kill">1 ponto</span>
+          <span class="formula-dica">por jogador de outro time eliminado</span>
+        </li>
+        <li class="formula-sinal" aria-hidden="true">+</li>
+        <li class="formula-item">
+          <span class="formula-nome">Colocação</span>
+          <span class="formula-valor"><span id="bonus-1">+12</span> / <span id="bonus-2">+9</span> …</span>
+          <span class="formula-dica">pela posição final do time em cada rodada</span>
+        </li>
+        <li class="formula-sinal" aria-hidden="true">=</li>
+        <li class="formula-item formula-item--total">
+          <span class="formula-nome">Pontos</span>
+          <span class="formula-valor">total</span>
+          <span class="formula-dica">é o que define a posição na tabela</span>
+        </li>
+      </ol>
+      <ul class="colocacoes" id="bonus-lista" aria-label="Pontos por colocação"></ul>
+    </section>
+
+    <!-- ------------------------------------------------------- PÓDIO -->
+    <section class="container secao" id="secao-podio">
+      <div class="secao-topo">
+        <h2>Pódio</h2>
+        <span class="secao-meta">top 3 do geral</span>
+      </div>
+      <div class="podio" id="podio"></div>
+    </section>
+
+    <!-- -------------------------------------------------------- MVPs -->
+    <section class="container secao">
+      <div class="secao-topo">
+        <h2>Destaques</h2>
+        <span class="secao-meta">quem mais matou</span>
+      </div>
+
+      <div class="mvps">
+        <article class="mvp">
+          <header class="mvp-topo">
+            <span class="mvp-rotulo">MVP da rodada atual</span>
+          </header>
+          <div class="mvp-corpo">
+            <strong class="mvp-nome" id="mvp-atual-nome">—</strong>
+            <span class="mvp-time" id="mvp-atual-time">—</span>
+          </div>
+          <div class="mvp-kills"><b id="mvp-atual-kills">0</b><span>kills</span></div>
+        </article>
+
+        <article class="mvp">
+          <header class="mvp-topo">
+            <span class="mvp-rotulo">MVP do campeonato</span>
+          </header>
+          <div class="mvp-corpo">
+            <strong class="mvp-nome" id="mvp-geral-nome">—</strong>
+            <span class="mvp-time" id="mvp-geral-time">—</span>
+          </div>
+          <div class="mvp-kills"><b id="mvp-geral-kills">0</b><span>kills</span></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ----------------------------------------------------- RANKING -->
+    <section class="container secao" id="ranking">
+      <div class="secao-topo">
+        <h2>Tabela</h2>
+        <span class="secao-meta" id="contagem"></span>
+      </div>
+
+      <div class="painel">
+        <div class="painel-topo">
+          <div class="abas" role="tablist">
+            <button class="aba aba--ativa" role="tab" aria-selected="true" data-fonte="geral">Geral</button>
+            <button class="aba" role="tab" aria-selected="false" data-fonte="atual">Rodada atual</button>
+          </div>
+          <input id="busca" class="busca" type="search" placeholder="Buscar time ou jogador" autocomplete="off" aria-label="Buscar time ou jogador" />
+        </div>
+        <p class="painel-dica" id="painel-dica"></p>
+
+        <div class="tabela-rolagem">
+          <table class="tabela" id="tabela">
+            <thead>
+              <tr>
+                <th class="col-pos">#</th>
+                <th>Time</th>
+                <th class="num">Kills</th>
+                <th class="num col-opcional col-bonus">Colocação</th>
+                <th class="num">Pontos</th>
+                <th class="col-status">Status</th>
+                <th class="col-abrir"><span class="sr">Detalhes</span></th>
+              </tr>
+            </thead>
+            <tbody id="corpo-tabela"></tbody>
+          </table>
+        </div>
+
+        <p class="vazio oculto" id="vazio">Nenhum time encontrado.</p>
+      </div>
+    </section>
+
+    <!-- ------------------------------------------------- CHAVEAMENTO -->
+    <section class="container secao oculto" id="chaveamento">
+      <div class="secao-topo">
+        <h2>Chaveamento</h2>
+        <span class="secao-meta" id="chave-meta"></span>
+      </div>
+      <div class="campeao oculto" id="chave-campeao"></div>
+      <div class="chave-rolagem">
+        <div class="chave" id="chave"></div>
+      </div>
+    </section>
+
+    <!-- ------------------------------------------------------ RODADAS -->
+    <section class="container secao" id="quedas">
+      <div class="secao-topo">
+        <h2>Rodadas</h2>
+        <span class="secao-meta" id="quedas-contagem"></span>
+      </div>
+      <p class="secao-texto">
+        Cada rodada terminada, da mais nova para a mais antiga. Clique para ver os pontos de cada time nela.
+      </p>
+      <div class="quedas" id="lista-quedas"></div>
+      <p class="vazio vazio--solto oculto" id="quedas-vazio">Nenhuma rodada terminou ainda. As kills da rodada em andamento já aparecem na tabela.</p>
+    </section>
+
+    <!-- ----------------------------------------------------- DÚVIDAS -->
+    <section class="container secao" id="duvidas">
+      <div class="secao-topo">
+        <h2>Dúvidas</h2>
+      </div>
+
+      <div class="duvidas">
+        <details class="duvida">
+          <summary>Quando os pontos aparecem aqui?</summary>
+          <p>As kills entram na hora, enquanto a rodada está rolando (aba <b>Rodada atual</b>). Os pontos de colocação entram quando a rodada termina — sozinha, quando sobra um time vivo. A página se atualiza a cada 15 segundos.</p>
+        </details>
+
+        <details class="duvida">
+          <summary>Quando um time é eliminado?</summary>
+          <p>Quando todos os jogadores do time que estavam na rodada morrem. Sair do servidor no meio da rodada conta como morte. A ordem de eliminação define a colocação: o último time vivo é o 1º.</p>
+        </details>
+
+        <details class="duvida">
+          <summary>Onde vejo as kills de cada jogador?</summary>
+          <p>Na tabela, clique no time: abre a lista dos jogadores com quantas kills cada um fez e quanto o time fez em cada rodada.</p>
+        </details>
+
+        <details class="duvida">
+          <summary><span class="duvida-staff">Staff</span> Como criar times e começar?</summary>
+          <p>No jogo, digite <code>/campeonato</code>. Em <b>Staff</b>: crie o time, escolha o time e adicione os jogadores pelo passaporte, depois clique em <b>Iniciar rodada</b>. Só entra quem estiver online quando a rodada começa.</p>
+        </details>
+
+        <details class="duvida">
+          <summary>Como funciona o chaveamento?</summary>
+          <p>É mata-mata: cada jogo é só entre os dois times da chave, e quem ganha avança para a próxima fase até a final. Gerado pela tabela, o melhor colocado enfrenta o pior; time sem adversário passa direto (W.O.). As kills dos jogos do chaveamento também somam na tabela.</p>
+        </details>
+
+        <details class="duvida">
+          <summary><span class="duvida-staff">Staff</span> Como montar e jogar o chaveamento?</summary>
+          <p>No <code>/campeonato</code>, em <b>Staff</b>, clique em <b>Gerar pela tabela</b> ou <b>Sortear</b>. Na aba <b>Chaveamento</b>, clique em <b>Iniciar</b> no jogo: só os dois times entram e o vencedor avança sozinho. O <b>✓</b> ao lado do time dá a vitória por W.O.</p>
+        </details>
+
+        <details class="duvida">
+          <summary><span class="duvida-staff">Staff</span> Como zerar o campeonato?</summary>
+          <p>No <code>/campeonato</code>, encerre a rodada (se tiver uma rolando) e clique duas vezes em <b>Zerar tabela</b>. Os times continuam criados; kills, pontos e rodadas voltam a zero.</p>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="rodape">
+    <div class="container rodape-interno">
+      <span>Atualiza sozinho a cada 15 segundos</span>
+      <span class="rodape-marca">ARTIGO RJ · STARK DEV</span>
+    </div>
+  </footer>
+
+  <script src="/assets/app.js"></script>
+</body>
+</html>
